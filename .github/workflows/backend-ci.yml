@@ -76,3 +76,6 @@ jobs:
 
       - name: Run automated tests
         run: pytest -v
+
+      - name: Build docker image
+        run: docker build --tag opsboard-backend:ci .
