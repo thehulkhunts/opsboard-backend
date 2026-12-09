@@ -1,0 +1,29 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+# Python version used by this project.
+target-version = "py314"
+
+# Maximum line length.
+line-length = 88
+
+[tool.ruff.lint]
+# E: pycodestyle errors
+# F: Pyflakes checks
+# I: import sorting
+select = ["E", "F", "I"]
+
+[tool.ruff.format]
+# Use double quotes for strings.
+quote-style = "double"
