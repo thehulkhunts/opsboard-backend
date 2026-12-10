@@ -47,9 +47,9 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    # Environment variables available to all job steps.
+    # The job-level database is reserved for migrations and Docker smoke tests.
     env:
-      POSTGRES_DB: opsboard_test
+      POSTGRES_DB: opsboard_smoke_test
       POSTGRES_USER: opsboard_user
       POSTGRES_PASSWORD: ci_test_password
       DB_HOST: localhost
@@ -80,10 +80,29 @@ jobs:
       - name: Check Ruff formatting
         run: ruff format --check .
 
+      # Create a separate database so pytest cleanup cannot affect smoke tests.
+      - name: Create smoke-test database
+        run: |
+          python -c '
+          import os
+          import psycopg
+
+          with psycopg.connect(
+              dbname="opsboard_test",
+              user=os.environ["POSTGRES_USER"],
+              password=os.environ["POSTGRES_PASSWORD"],
+              host=os.environ["DB_HOST"],
+              port=os.environ["DB_PORT"],
+              autocommit=True,
+          ) as connection:
+              connection.execute("CREATE DATABASE opsboard_smoke_test")
+          '
+
+      # Apply migrations to opsboard_smoke_test.
       - name: Run database migrations
         run: alembic upgrade head
 
-      # Run automated tests and generate coverage report for SonarCloud.
+      # Pytest uses its dedicated opsboard_test database.
       - name: Run automated tests with coverage
         run: pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term-missing -v
 
