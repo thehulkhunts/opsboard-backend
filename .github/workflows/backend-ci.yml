@@ -99,13 +99,15 @@ jobs:
         uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
         id: auth
 
-      # Run static code analysis and import Python coverage report.
+      # Analyze application source and identify test files separately.
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
         with:
           args: >
             -Dsonar.organization=${{ steps.auth.outputs.organization }}
             -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            -Dsonar.sources=app
+            -Dsonar.tests=tests
             -Dsonar.python.coverage.reportPaths=coverage.xml
 
       - name: Build docker image
