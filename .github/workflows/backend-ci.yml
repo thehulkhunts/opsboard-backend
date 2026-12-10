@@ -6,6 +6,7 @@ on:
       - master
       - feature/opsboard-backend
       - feature/sonarcloud-backend-ci
+      - feature/docker-container-smoke-tests
 
   pull_request:
     branches:
@@ -112,3 +113,55 @@ jobs:
 
       - name: Build docker image
         run: docker build --tag opsboard-backend:ci .
+
+      # Start the API container and provide its PostgreSQL configuration.
+      # Map host.docker.internal to the Docker host so the API container can reach PostgreSQL.
+      - name: Run API container
+        run: |
+          docker run --detach \
+            --name opsboard-api-ci \
+            --publish 8080:8000 \
+            --add-host=host.docker.internal:host-gateway \
+            --env POSTGRES_DB="${POSTGRES_DB}" \
+            --env POSTGRES_USER="${POSTGRES_USER}" \
+            --env POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
+            --env DB_HOST=host.docker.internal \
+            --env DB_PORT=5432 \
+            opsboard-backend:ci
+
+      # Wait until FastAPI is ready to accept HTTP requests.
+      - name: Wait for API readiness
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8080/api/v1/health; then
+              echo ""
+              echo "API is ready."
+              exit 0
+            fi
+
+            echo "Waiting for API startup (attempt ${attempt}/30)..."
+            sleep 2
+          done
+
+          echo "API failed to become ready."
+          docker logs opsboard-api-ci
+          exit 1
+
+      # Verify that the API can execute a database-backed request.
+      - name: Run API database smoke test
+        run: |
+          curl --fail --silent --show-error \
+            http://localhost:8080/api/v1/tasks
+
+          echo ""
+          echo "Database smoke test passed."
+
+      # Print container logs if a smoke test fails.
+      - name: Display API container logs on failure
+        if: failure()
+        run: docker logs opsboard-api-ci || true
+
+      # Always remove the temporary API container.
+      - name: Cleanup API container
+        if: always()
+        run: docker rm --force opsboard-api-ci || true
