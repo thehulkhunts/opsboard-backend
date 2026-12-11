@@ -1,3 +1,4 @@
+
 name: OpsBoard Backend CI
 
 on:
@@ -99,9 +100,11 @@ jobs:
               connection.execute("CREATE DATABASE opsboard_smoke_test")
           '
 
+      # Apply migrations to opsboard_smoke_test.
       - name: Run database migrations
         run: alembic upgrade head
 
+      # Pytest uses its dedicated opsboard_test database.
       - name: Run automated tests with coverage
         run: pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term-missing -v
 
@@ -190,8 +193,7 @@ jobs:
       - name: Build Docker image
         run: docker build --tag opsboard-backend:ci .
 
-      # Start the API container and provide its PostgreSQL configuration.
-      # Map host.docker.internal to the Docker host so the API can reach PostgreSQL.
+      # Map host.docker.internal to the Docker host so the API container can reach PostgreSQL.
       - name: Run API container
         run: |
           docker run --detach \
