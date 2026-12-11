@@ -5,9 +5,7 @@ on:
   push:
     branches:
       - master
-      - feature/opsboard-backend
-      - feature/sonarcloud-backend-ci
-      - feature/docker-container-smoke-tests
+      - 'feature/**'
 
   pull_request:
     branches:
