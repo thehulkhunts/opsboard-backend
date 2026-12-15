@@ -14,6 +14,9 @@ on:
 permissions:
   contents: read
 
+env:
+  ENVIRONMENT: development
+
 jobs:
   # Job 1: Backend quality checks, automated tests and SonarCloud analysis.
   backend-ci:
@@ -188,8 +191,18 @@ jobs:
         run: alembic upgrade head
 
       # Build the application Docker image.
-      - name: Build Docker image
-        run: docker build --tag opsboard-backend:ci .
+      - name: build docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: |
+            opsboard-backend:${{ env.ENVIRONMENT }}-${{ github.sha }}
+          load: true
+
+      - name: List Docker images
+        run: docker images
 
       # Map host.docker.internal to the Docker host so the API container can reach PostgreSQL.
       - name: Run API container
@@ -203,7 +216,7 @@ jobs:
             --env POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
             --env DB_HOST=host.docker.internal \
             --env DB_PORT=5432 \
-            opsboard-backend:ci
+            opsboard-backend:${{ env.ENVIRONMENT }}-${{ github.sha }}
 
       # Wait until FastAPI is ready to accept HTTP requests.
       - name: Wait for API readiness
