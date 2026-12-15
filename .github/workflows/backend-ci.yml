@@ -142,6 +142,7 @@ jobs:
 
     # Run this job only after all backend quality checks succeed.
     needs: backend-ci
+
     # Start an independent PostgreSQL service for Docker integration testing.
     services:
       postgres:
